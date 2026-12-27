@@ -1,0 +1,17 @@
+.{
+    .name = .minimatch,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.17.1",
+    .paths = .{ "build.zig", "build.zig.zon", "src", "LICENSE.md", "README.md" },
+    .fingerprint = 0xcc8a92fff7882a5d,
+    .dependencies = .{
+        .brace_expansion = .{
+            .url = "https://github.com/smithersai/brace-expansion-zig/archive/bf5d2fa976dde772091027df2cedd5edc913a3db.tar.gz",
+            .hash = "brace_expansion-0.1.0-dkFJ1aRPAABTX9C4j69ykqEDbv73Py0Md_fVTnTVJour",
+        },
+        .nonrecursive_glob_match = .{
+            .url = "https://github.com/smithersai/nonrecursive-glob-match-zig/archive/1b2ca94faa24906aa8bcc2d17ebb2a59ac7fa5e9.tar.gz",
+            .hash = "nonrecursive_glob_match-0.1.0-al0cwsKVAABfrT1DjGs_CWh4GbjWXOJYZXnifV2LPgoy",
+        },
+    },
+}
