@@ -380,3 +380,20 @@ test "bracket escaping for review paths and backslash separators" {
     }
     try t.expect(try minimatch(t.allocator, "src/a.ts", "src\\*.ts", options));
 }
+
+test "compiled ranges respect the same nesting bound as lists" {
+    const deepest = comptime blk: {
+        var p: Text = "{1..2}";
+        for (0..63) |_| p = "{," ++ p ++ "}";
+        break :blk p;
+    };
+    var ok = try Matcher.init(t.allocator, deepest, .{});
+    defer ok.deinit();
+    try t.expect(try ok.matches(t.allocator, "1"));
+    try t.expect(try ok.matches(t.allocator, "2"));
+    if (Matcher.init(t.allocator, "{," ++ deepest ++ "}", .{})) |m| {
+        var unexpected = m;
+        unexpected.deinit();
+        return error.ExpectedDepthLimit;
+    } else |err| try t.expectEqual(error.DepthLimit, err);
+}

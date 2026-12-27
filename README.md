@@ -50,7 +50,7 @@ test "select sources under src, including hidden directories" {
 
 The comparison target is minimatch 11.0.15 on Linux. This API omits filesystem traversal, JavaScript regular expression generation, Windows drives and UNC roots, partial matches and configurable optimization levels. No claim of full npm compatibility is made. Check your inputs before replacing an existing selector.
 
-Invalid UTF-8 returns `error.InvalidUtf8`. Patterns are limited to 65,536 bytes. Path selection uses a row of reachable positions and a default budget of 4,194,304 cells per call across alternatives. Overruns return `error.MatchLimit`. Components have their own work limits. Brace expansion retains its default bounds of 100,000 results and 4,000,000 bytes per list and can truncate oversized lists. Keep expansions within those limits for complete results. Allocation failure is reported to the caller.
+Invalid UTF-8 returns `error.InvalidUtf8`. Patterns are limited to 65,536 bytes. Path selection uses a row of reachable positions and a default budget of 4,194,304 cells per call across alternatives. Overruns return `error.MatchLimit`. Components have their own work limits. Brace lists and ranges share a 64-level nesting limit. Deeper inputs return `error.DepthLimit`. Expansion retains its default bounds of 100,000 results and 4,000,000 bytes per list and can truncate oversized lists. Keep expansions within those limits for complete results. Allocation failure is reported to the caller.
 
 ## Verify or upgrade
 
