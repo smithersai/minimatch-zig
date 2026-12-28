@@ -422,3 +422,30 @@ test "literal brace expansion releases its slice when copying fails" {
     };
     try t.checkAllAllocationFailures(t.allocator, Case.literal, .{});
 }
+
+test "cell budgets span alternatives, stop on a hit and restart per call" {
+    // Three segments times four positions for each visited alternative.
+    const pattern = "{a,b}/**/x";
+    var matcher = try Matcher.init(t.allocator, pattern, .{ .max_cells = 23 });
+    defer matcher.deinit();
+    try t.expectError(error.MatchLimit, matcher.matches(t.allocator, "b/c/x"));
+    try t.expect(try matcher.matches(t.allocator, "a/c/x"));
+    try t.expect(try minimatch(t.allocator, "b/c/x", pattern, .{ .max_cells = 24 }));
+    try t.expect(!try minimatch(t.allocator, "b/c/y", pattern, .{ .max_cells = 24 }));
+    try t.expectError(error.MatchLimit, minimatch(t.allocator, "a/c/x", pattern, .{ .max_cells = 11 }));
+}
+
+test "the pattern limit is in bytes, including multibyte literals" {
+    const text: [16384][4]u8 = @splat("😀".*);
+    var pattern: [65537]u8 = undefined;
+    @memcpy(pattern[0..65536], std.mem.asBytes(&text));
+    pattern[65536] = 'x';
+    try t.expect(try minimatch(t.allocator, pattern[0..65536], pattern[0..65536], .{}));
+    try t.expectError(error.PatternTooLong, Matcher.init(t.allocator, &pattern, .{}));
+    try t.expectError(error.PatternTooLong, braceExpand(t.allocator, &pattern, .{}));
+    try t.expectError(error.InvalidUtf8, Matcher.init(t.allocator, pattern[0..65535], .{}));
+}
+
+test {
+    _ = @import("tests.zig");
+}

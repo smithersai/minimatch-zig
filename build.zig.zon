@@ -6,8 +6,8 @@
     .fingerprint = 0xcc8a92fff7882a5d,
     .dependencies = .{
         .nonrecursive_glob_match = .{
-            .url = "https://github.com/smithersai/nonrecursive-glob-match-zig/archive/1b2ca94faa24906aa8bcc2d17ebb2a59ac7fa5e9.tar.gz",
-            .hash = "nonrecursive_glob_match-0.1.0-al0cwsKVAABfrT1DjGs_CWh4GbjWXOJYZXnifV2LPgoy",
+            .url = "https://github.com/smithersai/nonrecursive-glob-match-zig/archive/15fb305cc7d7af2361d870540f198f46ae233700.tar.gz",
+            .hash = "nonrecursive_glob_match-0.1.0-al0cwlOyAACQBNYkQQs_Uor6YDHEIC1G3F0N959paM8Z",
         },
         .brace_expansion = .{
             .url = "https://github.com/smithersai/brace-expansion-zig/archive/1907e646c640891e612eca01ab74df64e4a0fbc2.tar.gz",

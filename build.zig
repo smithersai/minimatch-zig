@@ -23,4 +23,16 @@ pub fn build(b: *std.Build) void {
     });
     differential.root_module.addImport("minimatch", lib);
     b.step("differential", "Compare the generated npm corpus").dependOn(&b.addRunArtifact(differential).step);
+
+    const lean = b.addSystemCommand(&.{ "lean", "-DwarningAsError=true", "--run" });
+    lean.addFileArg(b.path("test/Globstar.lean"));
+    const model = b.createModule(.{
+        .root_source_file = b.path("test/model.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    model.addImport("minimatch", lib);
+    model.addAnonymousImport("model_cases", .{ .root_source_file = lean.captureStdOut(.{}) });
+    const check = b.addTest(.{ .root_module = model });
+    b.step("test-model", "Compare globstars with the Lean model").dependOn(&b.addRunArtifact(check).step);
 }

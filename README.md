@@ -54,6 +54,10 @@ Invalid UTF-8 returns `error.InvalidUtf8`. Patterns are limited to 65,536 bytes.
 
 ## Verify or upgrade
 
+The native tests check both entry points against an independent recursive model. They cover 57,232 combinations of two pattern components, one to three named path components and both dot-file modes. Run `zig build test --fuzz=100K -Doptimize=ReleaseSafe` for longer paths and combinations of brace, globstar, negation and case options.
+
+With Lean 4.35.0 on the path, run `zig build test-model --summary all`. The [Lean model](test/Globstar.lean) proves that the forward globstar update agrees with checking every admissible split and that consecutive globstars can be collapsed. The test then compares the model with Zig on 24,864 relative paths and pattern combinations. The proofs cover the row recurrence. Parsing and compilation are checked by the comparison.
+
 With Node 24 and npm available, run `./test/check.sh` to check formatting, native behavior, allocation failures and comparisons with the exact packages in `test/package-lock.json`. Node is only needed to generate the comparison data. Remove `test/node_modules`, `test/vectors.jsonl` and `.zig-cache` to clean up.
 
 Pin the revision that passes your application's path selection tests. Before upgrading, compare selected paths and their order on representative repositories and rerun the example. Revert the revision to roll back. The library stores no persistent state.
