@@ -6,6 +6,7 @@ test "match Linux paths against the exact minimatch reference" {
     var lines = std.mem.tokenizeScalar(u8, @embedFile("vectors.jsonl"), '\n');
     const inputs = try std.json.parseFromSlice([]const []const u8, t.allocator, lines.next().?, .{});
     defer inputs.deinit();
+    try t.expectEqual(76, inputs.value.len);
     var count: usize = 0;
     var mismatch: usize = 0;
     while (lines.next()) |line| {
@@ -24,6 +25,6 @@ test "match Linux paths against the exact minimatch reference" {
             count += 1;
         }
     }
-    try t.expectEqual(40328, count);
+    try t.expectEqual(74 * 76 * 8, count);
     try t.expectEqual(0, mismatch);
 }

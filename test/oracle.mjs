@@ -17,6 +17,10 @@ const paths=['','a','a/','a/b','b','a//b','a/b/','a/b/c','a/.','a/..','a/.c/b','
  'src/a/hello.zig','src/a/','src/A.ts','src/a.zig','src/b/z/index.ts','src/test/thing.test.tsx','src/💡.ts',
  'lib/α/abc.zig','lib/β/.zig','assets/💡.svg','foo01.zig','foo02.zig','foo03.zig','foo3.zig',
  'packages/pkg/','packages/pkg','pkg/.cache/index.ts','.cache/spec.ts','src/a.test.ts','demo/A.TS','README.md','.1','.a1','a/.a1','a/./b','a{b}','ab','ac']
+// A valid class can be followed by unmatched opening brackets. Exercise
+// those literal suffixes both directly and after expanding a directory.
+patterns.push('src/[ab][[?.ts', '{src,lib}/[ab][[?.ts', 'src/' + '['.repeat(256))
+paths.push('src/a[[x.ts', 'lib/b[[y.ts', 'src/c[[x.ts', 'src/a[x.ts', 'src/' + '['.repeat(256))
 const rows=[]
 for (const dot of [false,true]) for(const matchBase of [false,true]) for (const nocase of [false,true]) {
   for(const pattern of patterns){

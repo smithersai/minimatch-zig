@@ -54,12 +54,14 @@ The comparison target is minimatch 11.0.15 on Linux. This API omits filesystem t
 
 Invalid UTF-8 returns `error.InvalidUtf8`. Patterns are limited to 65,536 bytes. Path selection uses a row of reachable positions and a default budget of 4,194,304 cells per call across alternatives. Overruns return `error.MatchLimit`. Components have their own work limits. Brace lists and ranges share a 64-level nesting limit. Deeper inputs return `error.DepthLimit`. Expansion retains its default bounds of 100,000 results and 4,000,000 bytes per list and can truncate oversized lists. Keep expansions within those limits for complete results. Allocation failure is reported to the caller.
 
+When a component ends in unmatched opening brackets, those brackets are literal. For example, `src/[ab][[?.ts` matches `src/a[[x.ts`. The first class selects `a` or `b` and the question mark consumes one character.
+
 ## Verify or upgrade
 
 The native tests check both entry points against an independent recursive model. They cover 57,232 combinations of two pattern components, one to three named path components and both dot-file modes. Run `zig build test --fuzz=100K -Doptimize=ReleaseSafe` for longer paths and combinations of brace, globstar, negation and case options.
 
 With Lean 4.35.0 on the path, run `zig build test-model --summary all`. The [Lean model](test/Globstar.lean) proves that the forward globstar update agrees with checking every admissible split and that consecutive globstars can be collapsed. The test then compares the model with Zig on 24,864 relative paths and pattern combinations. The proofs cover the row recurrence. Parsing and compilation are checked by the comparison.
 
-With Node 24 and npm available, run `./test/check.sh` to check formatting, native behavior, allocation failures and comparisons with the exact packages in `test/package-lock.json`. Node is only needed to generate the comparison data. Remove `test/node_modules`, `test/vectors.jsonl` and `.zig-cache` to clean up.
+With Node 24 and npm available, run `./test/check.sh` to check formatting, native behavior, allocation failures and 44,992 comparisons with the exact packages in `test/package-lock.json`. Node is only needed to generate the comparison data. Remove `test/node_modules`, `test/vectors.jsonl` and `.zig-cache` to clean up.
 
 Pin the revision that passes your application's path selection tests. Before upgrading, compare selected paths and their order on representative repositories and rerun the example. Revert the revision to roll back. The library stores no persistent state.
