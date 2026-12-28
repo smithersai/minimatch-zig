@@ -397,3 +397,28 @@ test "compiled ranges respect the same nesting bound as lists" {
         return error.ExpectedDepthLimit;
     } else |err| try t.expectEqual(error.DepthLimit, err);
 }
+
+test "rooted and directory-only paths retain empty components after simplification" {
+    try t.expect(try minimatch(t.allocator, "/pkg/", "/src/../pkg/", .{}));
+    try t.expect(!try minimatch(t.allocator, "pkg/", "/src/../pkg/", .{}));
+    try t.expect(!try minimatch(t.allocator, "/pkg", "/src/../pkg/", .{}));
+}
+
+test "a Unicode line break prevents a brace pair from spanning lines" {
+    inline for (.{ "\u{2028}", "\u{2029}" }) |separator| {
+        const pattern = "src/{a," ++ separator ++ "b}.ts";
+        try t.expect(try minimatch(t.allocator, pattern, pattern, .{}));
+        try t.expect(!try minimatch(t.allocator, "src/a.ts", pattern, .{}));
+    }
+}
+
+test "literal brace expansion releases its slice when copying fails" {
+    const Case = struct {
+        fn literal(a: Allocator) !void {
+            var result = try braceExpand(a, "file.txt", .{});
+            defer result.deinit();
+            try t.expectEqualDeep(@as([]const Text, &.{"file.txt"}), result.items);
+        }
+    };
+    try t.checkAllAllocationFailures(t.allocator, Case.literal, .{});
+}
