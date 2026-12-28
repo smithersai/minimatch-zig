@@ -322,6 +322,20 @@ test "literal review names preserve brackets and leading negation" {
     try t.expect(!try minimatch(t.allocator, "src/a1.ts", "src/a\\[1\\].ts", .{}));
 }
 
+test "escaping preserves parent components but matching simplifies only the pattern" {
+    const name = "a/../b";
+    for ([_]Options{ .{}, .{ .windows_paths_no_escape = true } }) |options| {
+        const pattern = if (options.windows_paths_no_escape)
+            try escapeBrackets(t.allocator, name, true)
+        else
+            try escape(t.allocator, name, true);
+        defer t.allocator.free(pattern);
+        try t.expectEqualStrings(name, pattern);
+        try t.expect(!try minimatch(t.allocator, name, pattern, options));
+        try t.expect(try minimatch(t.allocator, "b", pattern, options));
+    }
+}
+
 test "basename selection, comments and negation" {
     try t.expect(try minimatch(t.allocator, "pkg/sub/test.ts", "*.ts", .{ .match_base = true }));
     try t.expect(!try minimatch(t.allocator, "pkg/test.ts", "*.ts", .{}));
@@ -379,6 +393,17 @@ test "bracket escaping for review paths and backslash separators" {
         try t.expect(try minimatch(t.allocator, row[0], pattern, options));
     }
     try t.expect(try minimatch(t.allocator, "src/a.ts", "src\\*.ts", options));
+}
+
+test "bracket escaping a leading exclamation mark requires extglobs" {
+    const name = "!index.ts";
+    const pattern = try escapeBrackets(t.allocator, name, true);
+    defer t.allocator.free(pattern);
+    try t.expectEqualStrings("@(!)index.ts", pattern);
+    try t.expect(try minimatch(t.allocator, name, pattern, .{ .windows_paths_no_escape = true }));
+    const noext: Options = .{ .windows_paths_no_escape = true, .noext = true };
+    try t.expect(!try minimatch(t.allocator, name, pattern, noext));
+    try t.expect(try minimatch(t.allocator, "@(!)index.ts", pattern, noext));
 }
 
 test "compiled ranges respect the same nesting bound as lists" {

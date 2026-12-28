@@ -43,7 +43,9 @@ test "select sources under src, including hidden directories" {
 - `Matcher.init` owns its compiled data. The source pattern can be freed after construction. Pass scratch storage to `matches`. Call `deinit` once on each successful initialization. For a single path use `minimatch(allocator, file, pattern, options)`.
 - `*`, `?`, character classes and extglobs operate within a path component. A whole `**` component can consume multiple directories. Dot files require an explicit dot or `.dot = true`. A globstar never consumes `.` or `..`.
 - `match_base` selects the last named component for one-component patterns. `nocase` requests case-insensitive comparison. To disable syntax, set `noext`, `nobrace`, `noglobstar`, `nonegate` or `nocomment`. A leading `#` normally comments out a pattern and each leading `!` toggles negation.
-- `escape(a, name, true)` quotes a literal path including braces. `escapeBrackets` uses bracket quoting, suitable for `windows_paths_no_escape` where pattern backslashes are separators. Free either result with `a.free`. File names must already use forward slashes.
+- `escape(a, name, true)` quotes a literal path including braces. Use `escapeBrackets(a, name, true)` with `windows_paths_no_escape`, where pattern backslashes are separators. Free either result with `a.free`.
+- Normalize paths and use forward slashes before escaping and matching. Both helpers leave `a/../b` unchanged. The matcher simplifies that pattern to `b`, so it matches the file name `b` and fails to match `a/../b`.
+- Leave extglobs enabled when using `escapeBrackets` on names starting with `!`. It turns `!index.ts` into `@(!)index.ts`, which `.noext = true` treats as literal text.
 - `braceExpand` returns an owned expansion with the quoting needed for path matching. Call its `deinit` even for empty output.
 
 ## Scope and limits
