@@ -56,6 +56,26 @@ Invalid UTF-8 returns `error.InvalidUtf8`. Patterns are limited to 65,536 bytes.
 
 When a component ends in unmatched opening brackets, those brackets are literal. For example, `src/[ab][[?.ts` matches `src/a[[x.ts`. The first class selects `a` or `b` and the question mark consumes one character.
 
+### Require complete brace expansion
+
+For build inputs, pass `.strict_brace_limits = .{}` to reject partial lists.
+For example, the following call returns `error.ExpansionLimit` even though
+the first alternative matches. The full product needs four entries.
+
+```zig
+try std.testing.expectError(error.ExpansionLimit, mm.minimatch(
+    std.testing.allocator,
+    "src/A1.sol",
+    "{src,lib}/A{1..2}.sol",
+    .{ .strict_brace_limits = .{ .max_results = 3 } },
+));
+```
+
+The same option works with `Matcher.init` and `braceExpand`. It applies
+to expanded alternatives, including intermediate lists. Plain patterns
+and `.nobrace = true` bypass expansion. Leave the option at `null` for
+the existing bounded list behavior.
+
 ## Verify or upgrade
 
 The native tests check both entry points against an independent recursive model. They cover 57,232 combinations of two pattern components, one to three named path components and both dot-file modes. Run `zig build test --fuzz=100K -Doptimize=ReleaseSafe` for longer paths and combinations of brace, globstar, negation and case options.

@@ -10,8 +10,8 @@
             .hash = "nonrecursive_glob_match-0.1.0-al0cwizMAABkLGRYwQvecnUK0G-yLlzyyZM3mi-PrquJ",
         },
         .brace_expansion = .{
-            .url = "https://github.com/smithersai/brace-expansion-zig/archive/579ba90117de0529b618ebe5b092d417e011835a.tar.gz",
-            .hash = "brace_expansion-0.1.0-dkFJ1SB4AABuBBaqhQhTuiJa5M82_KlJGjQbHyrXFoiN",
+            .url = "https://github.com/smithersai/brace-expansion-zig/archive/9977561f57daec19a696b4852f358216c6a697db.tar.gz",
+            .hash = "brace_expansion-0.1.0-dkFJ1W2SAAB07BPBBBqf5teLAPcccWthEiluM2cg1ZLH",
         },
     },
 }

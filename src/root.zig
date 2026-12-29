@@ -7,7 +7,12 @@ const Allocator = std.mem.Allocator;
 const Text = []const u8;
 const eq = std.mem.eql;
 
+pub const ExpansionLimits = braces.Limits;
+
 pub const Options = struct {
+    /// Reject a partial brace expansion under these bounds. Null preserves
+    /// the reference behavior of keeping a bounded list of alternatives.
+    strict_brace_limits: ?ExpansionLimits = null,
     dot: bool = false,
     match_base: bool = false,
     nocase: bool = false,
@@ -100,6 +105,7 @@ pub fn braceExpand(a: Allocator, pattern: Text, options: Options) !braces.Expans
             try quoted.append(a, c);
         }
     }
+    if (options.strict_brace_limits) |limits| return braces.expandStrict(a, quoted.items, limits);
     return braces.expand(a, quoted.items, .{});
 }
 
@@ -342,6 +348,25 @@ test "basename selection, comments and negation" {
     try t.expect(!try minimatch(t.allocator, "#test", "#test", .{}));
     try t.expect(try minimatch(t.allocator, "a", "!!a", .{}));
     try t.expect(!try minimatch(t.allocator, "a", "!a", .{}));
+}
+
+test "require all brace choices before matching even the first one" {
+    const a = t.allocator;
+    const pattern = "{src,lib}/A{1..2}.sol";
+    const small: Options = .{ .strict_brace_limits = .{ .max_results = 3 } };
+    try t.expectError(error.ExpansionLimit, braceExpand(a, pattern, small));
+    try t.expectError(error.ExpansionLimit, Matcher.init(a, pattern, small));
+    try t.expectError(error.ExpansionLimit, minimatch(a, "src/A1.sol", pattern, small));
+    try t.expect(try minimatch(a, "lib/A2.sol", pattern, .{ .strict_brace_limits = .{ .max_results = 4 } }));
+    try t.expect(try minimatch(a, "src/A1.sol", pattern, .{}));
+}
+
+test "strict expansion respects byte limits and the nobrace option" {
+    const a = t.allocator;
+    const limits: ExpansionLimits = .{ .max_bytes = 2 };
+    try t.expectError(error.ExpansionLimit, minimatch(a, "a", "{a,bc}", .{ .strict_brace_limits = limits }));
+    try t.expect(try minimatch(a, "{a,bc}", "{a,bc}", .{ .strict_brace_limits = limits, .nobrace = true }));
+    try t.expect(try minimatch(a, "file", "file", .{ .strict_brace_limits = limits }));
 }
 
 test "work limit and invalid input are distinct from mismatches" {
