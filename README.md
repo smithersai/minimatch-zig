@@ -76,12 +76,23 @@ to expanded alternatives, including intermediate lists. Plain patterns
 and `.nobrace = true` bypass expansion. Leave the option at `null` for
 the existing bounded list behavior.
 
+## Parent components and globstars
+
+Set `.noglobstar = true` to treat each `**` as one `*` before simplifying
+the pattern. In this mode `a/**/../x` selects `a/x` and rejects `a/q/../x`.
+With globstars enabled the same two results are reversed. File names are
+never simplified. A pattern that cancels completely, such as `a/..`,
+selects the empty path and `/`. An empty input pattern only selects the
+empty path.
+
 ## Verify or upgrade
 
 The native tests check both entry points against an independent recursive model. They cover 57,232 combinations of two pattern components, one to three named path components and both dot-file modes. Run `zig build test --fuzz=100K -Doptimize=ReleaseSafe` for longer paths and combinations of brace, globstar, negation and case options.
 
 With Lean 4.35.0 on the path, run `zig build test-model --summary all`. The [Lean model](test/Globstar.lean) proves that the forward globstar update agrees with checking every admissible split and that consecutive globstars can be collapsed. The test then compares the model with Zig on 24,864 relative paths and pattern combinations. The proofs cover the row recurrence. Parsing and compilation are checked by the comparison.
 
-With Node 24 and npm available, run `./test/check.sh` to check formatting, native behavior, allocation failures and 44,992 comparisons with the exact packages in `test/package-lock.json`. Node is only needed to generate the comparison data. Remove `test/node_modules`, `test/vectors.jsonl` and `.zig-cache` to clean up.
+With Node 24 and npm available, run `./test/check.sh` to check formatting, native behavior, allocation failures and 104,960 comparisons across 80 patterns, 82 paths and 16 combinations of dot, basename, case and globstar options with the exact packages in `test/package-lock.json`. Node is only needed to generate the comparison data. Remove `test/node_modules`, `test/vectors.jsonl` and `.zig-cache` to clean up.
+
+When upgrading from [7fa6c95](https://github.com/smithersai/minimatch-zig/commit/7fa6c955194eebb45c4d4d634631049e9fea3ccb), check selectors containing `..` against the examples above. The previous revision retained disabled globstars before parent components and could miss `/` after complete cancellation.
 
 Pin the revision that passes your application's path selection tests. Before upgrading, compare selected paths and their order on representative repositories and rerun the example. Revert the revision to roll back. The library stores no persistent state.

@@ -21,11 +21,15 @@ const paths=['','a','a/','a/b','b','a//b','a/b/','a/b/c','a/.','a/..','a/.c/b','
 // those literal suffixes both directly and after expanding a directory.
 patterns.push('src/[ab][[?.ts', '{src,lib}/[ab][[?.ts', 'src/' + '['.repeat(256))
 paths.push('src/a[[x.ts', 'lib/b[[y.ts', 'src/c[[x.ts', 'src/a[x.ts', 'src/' + '['.repeat(256))
+// Test the interaction of pattern normalization, globstar and basename mode.
+patterns.push('**/../x', 'a/**/**/../x', 'a/**/../../x', 'a/**/../', '**/..', 'a/../b/..')
+paths.push('/', 'a/x', 'a/q/../x', 'a/q/x', 'pkg/x', 'a/../x')
 const rows=[]
+for (const noglobstar of [false,true])
 for (const dot of [false,true]) for(const matchBase of [false,true]) for (const nocase of [false,true]) {
   for(const pattern of patterns){
-    const m = new Minimatch(pattern, {dot, matchBase, nocase, platform:'linux'})
-    rows.push(JSON.stringify({pattern,dot,match_base:matchBase,nocase,expected:paths.map(file=>m.match(file))}))
+    const m = new Minimatch(pattern, {dot, matchBase, nocase, noglobstar, platform:'linux'})
+    rows.push(JSON.stringify({pattern,dot,match_base:matchBase,nocase,noglobstar,expected:paths.map(file=>m.match(file))}))
   }
 }
 writeFileSync(new URL('vectors.jsonl',import.meta.url),[JSON.stringify(paths),...rows].join('\n'))

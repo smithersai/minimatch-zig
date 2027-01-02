@@ -6,12 +6,12 @@
     .fingerprint = 0xcc8a92fff7882a5d,
     .dependencies = .{
         .nonrecursive_glob_match = .{
-            .url = "https://github.com/smithersai/nonrecursive-glob-match-zig/archive/dc99a993b96ab504d262f09c9a8437e907fba4c4.tar.gz",
-            .hash = "nonrecursive_glob_match-0.1.0-al0cwizMAABkLGRYwQvecnUK0G-yLlzyyZM3mi-PrquJ",
+            .url = "https://github.com/smithersai/nonrecursive-glob-match-zig/archive/7257f2a7637be6cb27d1f14b1c01b26c6a8690f8.tar.gz",
+            .hash = "nonrecursive_glob_match-0.1.0-al0cwm_OAADJJo1B8TvEi0cuEbz7dOwsRP8xieOz6FXp",
         },
         .brace_expansion = .{
-            .url = "https://github.com/smithersai/brace-expansion-zig/archive/9977561f57daec19a696b4852f358216c6a697db.tar.gz",
-            .hash = "brace_expansion-0.1.0-dkFJ1W2SAAB07BPBBBqf5teLAPcccWthEiluM2cg1ZLH",
+            .url = "https://github.com/smithersai/brace-expansion-zig/archive/46495da9d51ef7daada15d7a8f899c2deb43ca80.tar.gz",
+            .hash = "brace_expansion-0.1.0-dkFJ1SKbAAB8FQxZz7l02wNodIxfHTncbuCOU14Qbj-p",
         },
     },
 }

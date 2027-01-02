@@ -164,7 +164,7 @@ const Path = struct {
     }
 
     fn compile(a: Allocator, pattern: Text, options: Options) !Path {
-        const parts = try split(a, pattern, true);
+        const parts = try split(a, pattern, if (options.noglobstar) .single_star else .pattern);
         defer a.free(parts);
         var compiled: std.ArrayList(Segment) = .empty;
         errdefer {
@@ -175,7 +175,7 @@ const Path = struct {
         for (parts) |part| {
             if (part.len == 0) {
                 compiled.appendAssumeCapacity(.empty);
-            } else if (!options.noglobstar and eq(u8, part, "**")) {
+            } else if (eq(u8, part, "**")) {
                 if (compiled.getLastOrNull()) |s| if (s == .globstar) continue;
                 compiled.appendAssumeCapacity(.globstar);
             } else if (try literalPart(a, part, options)) |literal| {
@@ -226,21 +226,28 @@ const Path = struct {
     }
 };
 
-fn split(a: Allocator, text: Text, is_pattern: bool) ![]Text {
+const SplitMode = enum { file, pattern, single_star };
+
+fn split(a: Allocator, text: Text, mode: SplitMode) ![]Text {
     var parts: std.ArrayList(Text) = .empty;
     defer parts.deinit(a);
     var i: usize = 0;
     while (true) {
         const end = std.mem.findScalarPos(u8, text, i, '/') orelse text.len;
-        const p = text[i..end];
+        // A disabled globstar is a single segment before parent resolution.
+        // File names are always literal, even when the name is "**".
+        const raw = text[i..end];
+        const p = if (mode == .single_star and eq(u8, raw, "**")) "*" else raw;
         const before = parts.getLastOrNull() orelse "";
-        if (is_pattern and eq(u8, p, "..") and before.len > 0 and !eq(u8, before, "..") and !eq(u8, before, ".") and !eq(u8, before, "**")) {
+        if (mode != .file and eq(u8, p, "..") and before.len > 0 and !eq(u8, before, "..") and !eq(u8, before, ".") and !eq(u8, before, "**")) {
             _ = parts.pop();
         } else try parts.append(a, p);
         if (end == text.len) break;
         i = end + 1;
         while (i < text.len and text[i] == '/') i += 1;
     }
+    // A fully cancelled pattern still matches the empty path component.
+    if (parts.items.len == 0) try parts.append(a, "");
     return parts.toOwnedSlice(a);
 }
 
@@ -289,7 +296,7 @@ pub const Matcher = struct {
     pub fn matches(self: *const Matcher, scratch: Allocator, file: Text) !bool {
         if (!std.unicode.utf8ValidateSlice(file)) return error.InvalidUtf8;
         if (self.empty) return file.len == 0;
-        const parts = try split(scratch, file, false);
+        const parts = try split(scratch, file, .file);
         defer scratch.free(parts);
         var base = parts.len;
         while (base > 1 and parts[base - 1].len == 0) base -= 1;
@@ -340,6 +347,35 @@ test "escaping preserves parent components but matching simplifies only the patt
         try t.expect(!try minimatch(t.allocator, name, pattern, options));
         try t.expect(try minimatch(t.allocator, "b", pattern, options));
     }
+}
+
+test "parent resolution follows the globstar option and precedes basename selection" {
+    const a = t.allocator;
+    const one: Options = .{ .noglobstar = true };
+    const pattern = "a/**/../x";
+    var m = try Matcher.init(a, pattern, one);
+    defer m.deinit();
+    for ([_]Text{ "a/x", "a/q/../x", "a/q/x", "a/../x" }, [_]bool{ true, false, false, false }) |file, expected| {
+        try t.expectEqual(expected, try m.matches(a, file));
+        try t.expectEqual(expected, try minimatch(a, file, pattern, one));
+    }
+    try t.expect(!try minimatch(a, "a/x", pattern, .{}));
+    try t.expect(try minimatch(a, "a/q/../x", pattern, .{}));
+    try t.expect(try minimatch(a, "a/q/x", "a/**/**/../x", one));
+    try t.expect(!try minimatch(a, "a/x", "a/**/**/../x", one));
+    try t.expect(try minimatch(a, "pkg/x", "**/../x", .{ .noglobstar = true, .match_base = true }));
+    try t.expect(!try minimatch(a, "pkg/x", "**/../x", one));
+    try t.expect(try minimatch(a, "**", "\\*\\*", one));
+}
+
+test "cancelling all pattern parts leaves one empty component" {
+    for ([_]Text{ "a/..", "a/../b/..", "**/.." }) |pattern| {
+        for ([_]Text{ "", "/", "a", ".", "a/.." }, [_]bool{ true, true, false, false, false }) |file, expected| {
+            try t.expectEqual(expected, try minimatch(t.allocator, file, pattern, .{ .noglobstar = true }));
+        }
+    }
+    try t.expect(try minimatch(t.allocator, "/", "a/..", .{}));
+    try t.expect(!try minimatch(t.allocator, "/", "", .{}));
 }
 
 test "basename selection, comments and negation" {
